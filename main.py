@@ -144,10 +144,69 @@ def converter_cor(valor):
 
     return rf, gf, bf
 
-def tratar_propriedade_individual(nome_prop, valor):
+def tratar_propriedade_individual(nome_prop, valor, force=None):
     if valor is None or nome_prop in ["ClassName", "Name", "Parent", "FormFactor"]:
         return ""
-
+    
+    # 0. FORÇA O TIPO - SEM TRAVAR NO "Value"
+    if force:
+        if force == "string":
+            return f'<string name="{nome_prop}">{saxutils.escape(str(valor))}</string>'
+        if force == "double":
+            return f'<double name="{nome_prop}">{float(valor)}</double>'
+        if force == "int":
+            return f'<int name="{nome_prop}">{int(valor)}</int>'
+        if force == "bool":
+            val_bool_str = "true" if str(valor).lower() in ["true", "1", "yes"] or valor is True else "false"
+            return f'<bool name="{nome_prop}">{val_bool_str}</bool>'
+        if force == "Ref":
+            if isinstance(valor, dict) and valor.get("ReferentID") is not None:
+                return f'<ref name="{nome_prop}">RBX_{valor.get("ReferentID")}</ref>'
+            return f'<ref name="{nome_prop}">null</ref>'
+        if force == "Color3":
+            if isinstance(valor, dict):
+                rf, gf, bf = converter_cor(valor)
+                return f'<Color3 name="{nome_prop}"><R>{rf}</R><G>{gf}</G><B>{bf}</B></Color3>'
+            return f'<Color3 name="{nome_prop}"><R>1</R><G>1</G><B>1</B></Color3>'
+        if force == "Vector3":
+            if isinstance(valor, dict) and "X" in valor:
+                return f'<Vector3 name="{nome_prop}"><X>{float(valor["X"])}</X><Y>{float(valor["Y"])}</Y><Z>{float(valor["Z"])}</Z></Vector3>'
+            return f'<Vector3 name="{nome_prop}"><X>0</X><Y>0</Y><Z>0</Z></Vector3>'
+        if force == "Vector2":
+            if isinstance(valor, dict) and "X" in valor:
+                return f'<Vector2 name="{nome_prop}"><X>{float(valor["X"])}</X><Y>{float(valor["Y"])}</Y></Vector2>'
+        if force == "Vector2int16":
+            if isinstance(valor, dict) and "X" in valor:
+                return f'<Vector2int16 name="{nome_prop}"><X>{int(valor["X"])}</X><Y>{int(valor["Y"])}</Y></Vector2int16>'
+        if force == "Vector3int16":
+            if isinstance(valor, dict) and "X" in valor:
+                return f'<Vector3int16 name="{nome_prop}"><X>{int(valor["X"])}</X><Y>{int(valor["Y"])}</Y><Z>{int(valor["Z"])}</Z></Vector3int16>'
+        if force == "CFrame":
+            if isinstance(valor, list) and len(valor) in [12, 16]:
+                return f'<CoordinateFrame name="{nome_prop}"><X>{valor[0]}</X><Y>{valor[1]}</Y><Z>{valor[2]}</Z><R00>{valor[3]}</R00><R01>{valor[4]}</R01><R02>{valor[5]}</R02><R10>{valor[6]}</R10><R11>{valor[7]}</R11><R12>{valor[8]}</R12><R20>{valor[9]}</R20><R21>{valor[10]}</R21><R22>{valor[11]}</R22></CoordinateFrame>'
+        if force == "BrickColor":
+            return f'<BrickColor name="{nome_prop}">{int(valor) if isinstance(valor, int) else saxutils.escape(str(valor))}</BrickColor>'
+        if force == "Ray":
+            if isinstance(valor, dict) and "Origin" in valor and "Direction" in valor:
+                o = valor["Origin"]
+                d = valor["Direction"]
+                return f'<Ray name="{nome_prop}"><Origin><X>{float(o["X"])}</X><Y>{float(o["Y"])}</Y><Z>{float(o["Z"])}</Z></Origin><Direction><X>{float(d["X"])}</X><Y>{float(d["Y"])}</Y><Z>{float(d["Z"])}</Z></Direction></Ray>'
+            if isinstance(valor, list) and len(valor) == 6:
+                return f'<Ray name="{nome_prop}"><Origin><X>{valor[0]}</X><Y>{valor[1]}</Y><Z>{valor[2]}</Z></Origin><Direction><X>{valor[3]}</X><Y>{valor[4]}</Y><Z>{valor[5]}</Z></Direction></Ray>'
+            return f'<Ray name="{nome_prop}"><Origin><X>0</X><Y>0</Y><Z>0</Z></Origin><Direction><X>0</X><Y>0</Y><Z>0</Z></Direction></Ray>'
+        if force == "UDim":
+            if isinstance(valor, dict):
+                s = float(valor.get("Scale", valor.get("scale", 0)))
+                o = int(valor.get("Offset", valor.get("offset", 0)))
+                return f'<UDim name="{nome_prop}"><S>{s}</S><O>{o}</O></UDim>'
+        if force == "UDim2":
+            if isinstance(valor, dict) and "X" in valor and "Y" in valor:
+                xs = float(valor["X"].get("Scale", 0))
+                xo = int(valor["X"].get("Offset", 0))
+                ys = float(valor["Y"].get("Scale", 0))
+                yo = int(valor["Y"].get("Offset", 0))
+                return f'<UDim2 name="{nome_prop}"><XS>{xs}</XS><XO>{xo}</XO><YS>{ys}</YS><YO>{yo}</YO></UDim2>'
+                
     # 1. TRATAMENTO ESTRITO DE BOOLEANOS (IgnoreGuiInset, Enabled, etc)
     if isinstance(valor, bool) or nome_prop in PROPRIEDADES_BOOLEANAS:
         if isinstance(valor, str):
@@ -250,13 +309,40 @@ def tratar_propriedade_individual(nome_prop, valor):
 
 def processar_dicionario_propriedades(props_dict):
     xml_props = []
+    classname = props_dict.get("ClassName", "Part")
     for k, v in props_dict.items():
         name = k
         value = v
         if name == "MaterialVariant":
             name = "MaterialVariantSerialized"
 
-        no_xml = tratar_propriedade_individual(name, value)
+        no_xml = ""
+        if classname == "StringValue":
+            no_xml = tratar_propriedade_individual(name, value, "string")
+        elif classname == "NumberValue":
+            no_xml = tratar_propriedade_individual(name, value, "double")
+        elif classname == "IntValue":
+            no_xml = tratar_propriedade_individual(name, value, "int")
+        elif classname == "BoolValue":
+            no_xml = tratar_propriedade_individual(name, value, "bool")
+        elif classname == "ObjectValue":
+            no_xml = tratar_propriedade_individual(name, value, "Ref")
+        elif classname == "Color3Value":
+            no_xml = tratar_propriedade_individual(name, value, "Color3")
+        elif classname == "Vector3Value":
+            no_xml = tratar_propriedade_individual(name, value, "Vector3")
+        elif classname == "CFrameValue":
+            no_xml = tratar_propriedade_individual(name, value, "CFrame")
+        elif classname == "BrickColorValue":
+            no_xml = tratar_propriedade_individual(name, value, "BrickColor")
+        elif classname == "RayValue":
+            no_xml = tratar_propriedade_individual(name, value, "Ray")
+        elif classname == "DoubleConstrainedValue":
+            no_xml = tratar_propriedade_individual(name, value, "double")
+        elif classname == "IntConstrainedValue":
+            no_xml = tratar_propriedade_individual(name, value, "int")
+        else:
+            no_xml = tratar_propriedade_individual(name, value)
         
         if no_xml:            
             xml_props.append(f"            {no_xml}")
