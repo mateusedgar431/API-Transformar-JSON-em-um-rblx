@@ -317,30 +317,33 @@ def processar_dicionario_propriedades(props_dict):
             name = "MaterialVariantSerialized"
 
         no_xml = ""
-        if classname == "StringValue":
-            no_xml = tratar_propriedade_individual(name, value, "string")
-        elif classname == "NumberValue":
-            no_xml = tratar_propriedade_individual(name, value, "double")
-        elif classname == "IntValue":
-            no_xml = tratar_propriedade_individual(name, value, "int")
-        elif classname == "BoolValue":
-            no_xml = tratar_propriedade_individual(name, value, "bool")
-        elif classname == "ObjectValue":
-            no_xml = tratar_propriedade_individual(name, value, "Ref")
-        elif classname == "Color3Value":
-            no_xml = tratar_propriedade_individual(name, value, "Color3")
-        elif classname == "Vector3Value":
-            no_xml = tratar_propriedade_individual(name, value, "Vector3")
-        elif classname == "CFrameValue":
-            no_xml = tratar_propriedade_individual(name, value, "CFrame")
-        elif classname == "BrickColorValue":
-            no_xml = tratar_propriedade_individual(name, value, "BrickColor")
-        elif classname == "RayValue":
-            no_xml = tratar_propriedade_individual(name, value, "Ray")
-        elif classname == "DoubleConstrainedValue":
-            no_xml = tratar_propriedade_individual(name, value, "double")
-        elif classname == "IntConstrainedValue":
-            no_xml = tratar_propriedade_individual(name, value, "int")
+        if nane == "Value":
+            if classname == "StringValue":
+                no_xml = tratar_propriedade_individual(name, value, "string")
+            elif classname == "NumberValue":
+                no_xml = tratar_propriedade_individual(name, value, "double")
+            elif classname == "IntValue":
+                no_xml = tratar_propriedade_individual(name, value, "int")
+            elif classname == "BoolValue":
+                no_xml = tratar_propriedade_individual(name, value, "bool")
+            elif classname == "ObjectValue":
+                no_xml = tratar_propriedade_individual(name, value, "Ref")
+            elif classname == "Color3Value":
+                no_xml = tratar_propriedade_individual(name, value, "Color3")
+            elif classname == "Vector3Value":
+                no_xml = tratar_propriedade_individual(name, value, "Vector3")
+            elif classname == "CFrameValue":
+                no_xml = tratar_propriedade_individual(name, value, "CFrame")
+            elif classname == "BrickColorValue":
+                no_xml = tratar_propriedade_individual(name, value, "BrickColor")
+            elif classname == "RayValue":
+                no_xml = tratar_propriedade_individual(name, value, "Ray")
+            elif classname == "DoubleConstrainedValue":
+                no_xml = tratar_propriedade_individual(name, value, "double")
+            elif classname == "IntConstrainedValue":
+                no_xml = tratar_propriedade_individual(name, value, "int")
+            else:
+                no_xml = tratar_propriedade_individual(name, value)
         else:
             no_xml = tratar_propriedade_individual(name, value)
         
