@@ -317,7 +317,7 @@ def processar_dicionario_propriedades(props_dict):
             name = "MaterialVariantSerialized"
 
         no_xml = ""
-        if nane == "Value":
+        if name == "Value":
             if classname == "StringValue":
                 no_xml = tratar_propriedade_individual(name, value, "string")
             elif classname == "NumberValue":
